@@ -607,7 +607,7 @@ async function refresh() {
     if (text !== raw) { data = JSON.parse(text); raw = text; draw(); }
     checkExcel();
     $('status').className = '';
-    $('status').textContent = data.savedAt ? `엑셀 저장 시각 ${data.savedAt.slice(0, 16).replace('T', ' ')} 기준, 자동 갱신 중` : '';
+    $('status').textContent = data.savedAt ? `엑셀 저장 시각 ${data.savedAt.slice(0, 16).replace('T', ' ')} 기준${data.admin ? ', 자동 갱신 중' : ''}` : '';
   } catch {
     $('status').className = 'off';
     $('status').textContent = data ? '연결이 끊겨 마지막 자료를 보여 주고 있어요' : '자료를 불러오지 못했어요';
