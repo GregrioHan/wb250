@@ -419,6 +419,7 @@ function draw() {
 // 지역을 누르면 그 지역의 현장 목록 탭을 열어요.
 function pick(name) { picked = name; if (name && allowed('list')) location.hash = 'list'; draw(); }
 
+const tripDates = t => t.start === t.end ? dayText(t.start) : dayText(t.start) + ' ~ ' + dayText(t.end);
 const WEEK = '일월화수목금토';
 const dayText = iso => { if (!iso) return ''; const d = new Date(iso + 'T00:00:00'); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]})`; };
 function fill(tr, cells) { for (const [text, cls] of cells) tr.append(html('td', text, cls)); return tr; }
@@ -430,7 +431,7 @@ function drawPlan() {
     const tr = html('tr'), first = html('td'), button = html('button', `${t.no}회차`);
     button.type = 'button'; first.append(button); tr.append(first);
     tr.addEventListener('click', () => { $('tripPick').value = t.no; drawDays(); openPage('days'); });
-    return fill(tr, [[`${dayText(t.start)} ~ ${dayText(t.end)}`, 'nowrap'], [t.area], ...t.day.map(n => [num(n), 'num']),
+    return fill(tr, [[tripDates(t), 'nowrap'], [t.area], ...t.day.map(n => [num(n), 'num']),
       [num(t.units) + '대', 'num strong'], [num(t.places), 'num'], [num(t.sum), 'num'], [(t.rate * 100).toFixed(1) + '%', 'num']]);
   }));
   $('plan').tFoot.replaceChildren(...(trips.length ? [fill(html('tr'), [['합계'], [''], [''], ...[0, 1, 2].map(i => [num(sum(t => t.day[i])), 'num']),
@@ -443,7 +444,7 @@ function drawDays() {
   box.value = trips.some(t => String(t.no) === chosen) ? chosen : '';
   $('trips').replaceChildren(...trips.filter(t => !box.value || String(t.no) === box.value).map(t => {
     const part = html('section', null, 'trip'), title = html('h3', `${t.no}회차`);
-    title.append(html('span', `${dayText(t.start)} ~ ${dayText(t.end)}`), html('span', t.area), html('b', `총 ${num(t.units)}대`));
+    title.append(html('span', tripDates(t)), html('span', t.area), html('b', `총 ${num(t.units)}대`));
     const table = html('table'), cols = html('colgroup');
     for (const w of [13, 8, 9, 24, 27, 7, 12]) { const c = html('col'); c.style.width = w + '%'; cols.append(c); }
     const head = html('tr');
