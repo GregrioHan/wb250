@@ -206,7 +206,7 @@ nav button:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px;
 
   <section class="card" id="page-admin" role="tabpanel" aria-labelledby="tab-admin" hidden>
     <form id="login">
-      <label for="password">관리자 비밀번호</label>
+      <label for="password" id="passwordLabel">관리자 비밀번호</label>
       <div><input id="password" type="password" inputmode="numeric" autocomplete="off" required><button type="submit">들어가기</button></div>
       <p id="loginMessage" class="bad" role="alert"></p>
     </form>
@@ -217,7 +217,7 @@ nav button:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px;
         <input id="adminSearch" type="search" placeholder="공사번호, 공사명, 지역 찾기" aria-label="공사번호, 공사명, 지역 찾기">
         <button type="button" id="lock">잠그기</button>
       </div>
-      <p class="small" style="margin:0 0 12px">체크하면 엑셀 WB250 시트에서 그 현장의 <b>완료 여부</b>에 O가 들어가요. 체크를 풀면 여기서 넣은 O만 지워요. 비고는 입력을 멈추면 저장되고, 관리자 탭에서만 보여요.</p>
+      <p class="small" id="adminHelp" style="margin:0 0 12px">체크하면 엑셀 WB250 시트에서 그 현장의 <b>완료 여부</b>에 O가 들어가요. 체크를 풀면 여기서 넣은 O만 지워요. 비고는 입력을 멈추면 저장되고, 관리자 탭에서만 보여요.</p>
       <p id="excelProblem" class="bad" role="status" style="margin:0 0 12px" hidden></p>
       <div class="scroll">
         <table id="work">
@@ -463,7 +463,7 @@ function drawDays() {
 
 // 탭: 주소 뒤의 #list, #plan, #days로 바로 열 수도 있어요.
 const PAGES = ['home', 'list', 'plan', 'days', 'admin'];
-const allowed = p => p === 'home' || !data || (p === 'admin' ? data.admin === true : p === 'list' ? data.names !== false : (data.trips || []).length > 0);
+const allowed = p => p === 'home' || !data || (p === 'admin' ? data.admin === true || !!data.cloud : p === 'list' ? data.names !== false : (data.trips || []).length > 0);
 function showPage() {
   let page = location.hash.slice(1);
   if (!PAGES.includes(page) || !allowed(page)) page = 'home';
@@ -490,7 +490,61 @@ addEventListener('hashchange', () => { showPage(); scrollTo(0, 0); });
 // 관리자: 비밀번호 확인과 저장은 서버가 해요. 새로고침하면 다시 잠겨요.
 let adminToken = '', records = {};
 const drafts = new Map(), timers = new Map();   // 아직 저장되지 않은 비고
+// 온라인 저장소(구글)가 연결돼 있으면 체크와 비고를 거기에 저장해요. 비밀번호는 이 화면이 열려 있는 동안만 기억해요.
+let marks = {}, ready = true, marksAt = 0, marksOk = true;
+async function askCloud(body) {
+  let out;
+  try {
+    // 구글은 사전 확인 요청에 답하지 않아서, 글자(text/plain)로 보내요.
+    const res = await fetch(data.cloud, body ? { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' } } : { cache: 'no-store' });
+    out = await res.json();
+  } catch { throw new Error('온라인 저장소에 연결하지 못했어요. 인터넷을 확인해 주세요.'); }
+  if (!out.ok) {
+    if (out.reason === 'password' && adminToken) lockAdmin('비밀번호를 다시 입력해 주세요.');
+    throw new Error(out.message || '처리하지 못했어요.');
+  }
+  return out;
+}
+async function loadMarks(force) {
+  if (!data?.cloud || (!force && Date.now() - marksAt < 30000)) return false;
+  marksAt = Date.now();
+  const before = JSON.stringify(marks);
+  try {
+    if (adminToken) {
+      const got = (await askCloud({ action: 'data', password: adminToken })).records;
+      if (!adminToken) return false;
+      records = got; marks = {};
+      for (const k in got) if (got[k].stamp) marks[k] = { checked: got[k].checked, stamp: got[k].stamp };
+    } else { const got = await askCloud(); marks = got.marks; ready = got.ready; }
+    marksOk = true;
+  } catch { marksOk = false; }
+  $('passwordLabel').textContent = ready ? '관리자 비밀번호' : '처음이에요. 앞으로 쓸 관리자 비밀번호를 정해 주세요 (4자 이상)';
+  return JSON.stringify(marks) !== before;
+}
+// 엑셀에 아직 들어가지 않은 새 체크를 화면 숫자에 먼저 더해요.
+function applyMarks() {
+  if (!data?.cloud) return;
+  for (const s of data.sites) {
+    const m = marks[keyOf(s)];
+    if (m && m.stamp > (data.appliedAt || 0)) { s.done = m.checked ? s.units : s.base; s.excel = 'wait'; }
+  }
+}
+async function cloudAdmin(path, body) {
+  if (path === 'login') {
+    await loadMarks(true);
+    await askCloud({ action: ready ? 'login' : 'setup', password: body.password });
+    ready = true; $('passwordLabel').textContent = '관리자 비밀번호';
+    return { token: body.password };
+  }
+  if (path === 'logout') return {};
+  if (path === 'data') return { records: (await askCloud({ action: 'data', password: adminToken })).records, problem: data.problem };
+  const { record } = await askCloud({ action: 'save', password: adminToken, ...body });
+  const site = data.sites.find(s => keyOf(s) === body.key);
+  if ('checked' in body) { marks[body.key] = { checked: record.checked, stamp: record.stamp }; site.done = record.checked ? site.units : site.base; site.excel = 'wait'; }
+  return { record, done: site.done, problem: data.problem };
+}
 async function ask(path, body) {
+  if (data?.cloud) return cloudAdmin(path, body);
   const headers = { 'X-Admin-Token': adminToken };
   if (body) headers['Content-Type'] = 'application/json';
   let res, out = {};
@@ -528,11 +582,12 @@ $('lock').addEventListener('click', async () => {
 const keyOf = s => s.id + '|' + s.region;
 const isDone = s => s.done >= s.units;
 const EXCEL = { ok: '엑셀 반영됨', wait: '엑셀 입력 대기 중', unsaved: '엑셀에서 Ctrl+S 필요' };
-const stateText = (rec, done) => rec ? [rec.at.slice(5) + ' 저장', EXCEL[rec.excel]].filter(Boolean).join(', ') : done ? '엑셀에서 완료' : '';
+const stateText = (rec, done, site) => rec ? [rec.at.slice(5) + ' 저장', EXCEL[data.cloud ? rec.stamp && site?.excel : rec.excel]].filter(Boolean).join(', ') : done ? '엑셀에서 완료' : '';
+const siteOf = key => data.sites.find(s => keyOf(s) === key);
 function tellProblem(text) { $('excelProblem').textContent = text || ''; $('excelProblem').hidden = !text; }
 // 엑셀에 들어갔는지 계속 확인해서 표시만 바꿔요.
 async function checkExcel() {
-  if (!adminToken || !Object.values(records).some(r => r.excel === 'wait' || r.excel === 'unsaved')) return;
+  if (data.cloud || !adminToken || !Object.values(records).some(r => r.excel === 'wait' || r.excel === 'unsaved')) return;
   try {
     const got = await ask('data');
     records = got.records; tellProblem(got.problem);
@@ -545,14 +600,14 @@ function adminCount() {
   $('adminTitle').textContent = `현장 ${num(data.sites.length)}곳 중 완료 ${num(data.sites.filter(isDone).length)}곳, 비고 ${num(Object.values(records).filter(r => r.note).length)}건`;
 }
 async function saveCheck(key, box) {
-  box.disabled = true; say(key, '엑셀에 넣는 중');
+  box.disabled = true; say(key, data.cloud ? '저장 중' : '엑셀에 넣는 중');
   try {
     const { record, done, problem } = await ask('save', { key, checked: box.checked });
     const site = data.sites.find(s => keyOf(s) === key);
     site.done = done; records[key] = record; tellProblem(problem);
     box.checked = isDone(site); box.closest('tr').classList.toggle('on', box.checked);
-    say(key, stateText(record, box.checked), record.excel === 'wait');
-    adminCount(); refresh();
+    say(key, stateText(record, box.checked, site), record.excel === 'wait');
+    adminCount(); if (data.cloud) draw(); else refresh();
   } catch (err) { box.checked = !box.checked; say(key, err.message, true); }
   box.disabled = false;
 }
@@ -564,7 +619,7 @@ async function saveNote(key) {
   try {
     const { record } = await ask('save', { key, note });
     records[key] = record;
-    if (drafts.get(key) === note) { drafts.delete(key); say(key, stateText(record)); }
+    if (drafts.get(key) === note) { drafts.delete(key); say(key, stateText(record, false, siteOf(key))); }
     adminCount();
   } catch (err) { say(key, err.message, true); }
 }
@@ -578,7 +633,7 @@ function drawAdmin() {
   }).sort((a, b) => (when[keyOf(a)]?.order ?? 1e9) - (when[keyOf(b)]?.order ?? 1e9) || a.name.localeCompare(b.name, 'ko'));
   adminCount();
   $('work').tBodies[0].replaceChildren(...rows.map(s => {
-    const key = keyOf(s), rec = records[key], byExcel = isDone(s) && !rec?.checked, tr = html('tr', null, isDone(s) ? 'on' : '');
+    const key = keyOf(s), rec = records[key], byExcel = data.cloud ? s.base >= s.units : isDone(s) && !rec?.checked, tr = html('tr', null, isDone(s) ? 'on' : '');
     tr.dataset.key = key;
     const box = html('input'); box.type = 'checkbox'; box.checked = isDone(s); box.disabled = byExcel;
     box.setAttribute('aria-label', `${s.name} 작업 완료`);
@@ -590,7 +645,7 @@ function drawAdmin() {
     const first = html('td'), last = html('td'); first.append(box); last.append(area);
     tr.append(first);
     fill(tr, [[when[key]?.text ?? '', 'nowrap'], [s.id], [s.name], [s.region], [num(s.units), 'num']]);
-    tr.append(last, html('td', stateText(rec, isDone(s)), 'saved'));
+    tr.append(last, html('td', stateText(rec, isDone(s), s), 'saved'));
     return tr;
   }));
   if (!rows.length) { const td = html('td', '조건에 맞는 현장이 없어요.', 'empty'); td.colSpan = 8; const tr = html('tr'); tr.append(td); $('work').tBodies[0].append(tr); }
@@ -604,10 +659,16 @@ async function refresh() {
     const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) throw new Error(res.status);
     const text = await res.text();
-    if (text !== raw) { data = JSON.parse(text); raw = text; draw(); }
+    const fresh = text !== raw;
+    if (fresh) { data = JSON.parse(text); raw = text; }
+    if (await loadMarks() || fresh) { data = JSON.parse(raw); applyMarks(); draw(); }
+    if (data.cloud) {
+      $('adminHelp').textContent = '체크하면 이 사이트에 바로 보여요. 엑셀의 완료 여부에는 사무실 컴퓨터에서 사이트 프로그램이 켜져 있을 때 O가 들어가요. 체크를 풀면 여기서 넣은 O만 지워요. 비고는 입력을 멈추면 저장되고, 관리자 탭에서만 보여요.';
+      tellProblem(data.problem);
+    }
     checkExcel();
     $('status').className = '';
-    $('status').textContent = data.savedAt ? `엑셀 저장 시각 ${data.savedAt.slice(0, 16).replace('T', ' ')} 기준${data.admin ? ', 자동 갱신 중' : ''}` : '';
+    $('status').textContent = data.savedAt ? `엑셀 저장 시각 ${data.savedAt.slice(0, 16).replace('T', ' ')} 기준${data.cloud ? (marksOk ? ', 완료 체크는 바로 반영' : ', 온라인 체크를 불러오지 못했어요') : data.admin ? ', 자동 갱신 중' : ''}` : '';
   } catch {
     $('status').className = 'off';
     $('status').textContent = data ? '연결이 끊겨 마지막 자료를 보여 주고 있어요' : '자료를 불러오지 못했어요';
