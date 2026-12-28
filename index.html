@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>WB250 게이트보드 솔더 재접합 보완작업 현황</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f9fb; --card: #ffffff; --line: #dde8ef; --sea: #edf7fc;
+  --ink: #1f262b; --soft: #5b666e; --blue: #257de0; --blue-ink: #1757ac; --track: #d3e3f4;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; word-break: keep-all; }
+main { max-width: 1560px; margin: 0 auto; padding: 24px 24px 56px; }
+header { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
+h1 { font-size: 24px; margin: 0; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+#status { color: var(--soft); font-size: 13px; }
+#status.off { color: #b3261e; font-weight: 700; }
+.note { display: none; margin: 0 0 14px; padding: 10px 14px; border: 1px solid #f0cf8a; border-radius: 8px; background: #fff7e3; font-size: 14px; }
+.note.on { display: block; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px; align-items: start; }
+.side { display: grid; gap: 18px; }
+.map { background: var(--sea); padding: 0; overflow: hidden; }
+.map svg { display: block; width: 100%; height: auto; }
+
+.rate { font-size: 46px; font-weight: 700; line-height: 1.15; }
+.bar { height: 14px; border-radius: 4px; background: var(--track); overflow: hidden; margin: 10px 0 16px; }
+.bar i { display: block; height: 100%; background: var(--blue); transition: width .6s; }
+.figures { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+.figures dt { color: var(--soft); font-size: 13px; }
+.figures dd { margin: 0; font-size: 21px; font-weight: 700; }
+.small { color: var(--soft); font-size: 13px; margin: 12px 0 0; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-size: 13px; color: var(--soft); font-weight: 600; border-bottom: 1px solid var(--line); padding: 6px 8px; white-space: nowrap; }
+td { padding: 7px 8px; border-bottom: 1px solid #edf2f5; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.done { color: var(--blue-ink); font-weight: 700; }
+th button { font: inherit; color: inherit; background: none; border: 0; border-radius: 4px; margin: 0 -4px; padding: 4px; cursor: pointer; white-space: nowrap; }
+th button::after { content: "↕"; margin-left: 4px; opacity: .45; }
+th button:hover, th[aria-sort] button { color: var(--blue-ink); }
+th[aria-sort="ascending"] button::after { content: "▲"; font-size: 10px; opacity: 1; }
+th[aria-sort="descending"] button::after { content: "▼"; font-size: 10px; opacity: 1; }
+th button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+#regions tbody tr { cursor: pointer; }
+#regions tbody tr:hover { background: #f3f8fc; }
+#regions tbody tr.on { background: #e3effb; }
+#regions button { all: unset; cursor: pointer; font-weight: 600; }
+#regions button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 2px; }
+
+nav { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+nav button { font: inherit; font-weight: 600; padding: 10px 16px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); cursor: pointer; white-space: nowrap; }
+nav button:hover { color: var(--ink); }
+nav button[aria-selected="true"] { color: var(--blue-ink); border-bottom-color: var(--blue); }
+nav button:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
+[hidden] { display: none !important; }
+#login { max-width: 340px; margin: 32px auto; }
+#login label { display: block; margin-bottom: 6px; font-weight: 600; }
+#login div { display: flex; gap: 8px; }
+#login input { flex: 1; min-width: 0; font: inherit; font-size: 18px; padding: 9px 12px; border: 1px solid #c4d2dc; border-radius: 6px; }
+#login button { font: inherit; font-weight: 600; padding: 9px 18px; border: 0; border-radius: 6px; background: var(--blue-ink); color: #fff; cursor: pointer; }
+#login :focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.bad { color: #b3261e; }
+#loginMessage { min-height: 1.5em; margin: 8px 0 0; font-size: 14px; }
+#work { min-width: 980px; }
+#work td { vertical-align: top; }
+#work input[type="checkbox"] { width: 22px; height: 22px; margin: 0; accent-color: var(--blue); cursor: pointer; }
+#work input[type="checkbox"]:disabled { cursor: default; }
+#work textarea { display: block; width: 100%; min-height: 38px; font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid #c4d2dc; border-radius: 6px; resize: vertical; }
+#work textarea:focus-visible, #work input:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+#work tr.on { background: #eef6fd; }
+#work .saved { color: var(--soft); font-size: 13px; }
+#work .saved.bad { color: #b3261e; }
+#plan tbody tr { cursor: pointer; }
+#plan tbody tr:hover { background: #f3f8fc; }
+#plan button { all: unset; cursor: pointer; font-weight: 600; white-space: nowrap; }
+#plan button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 2px; }
+#plan tfoot td { font-weight: 700; border-top: 2px solid #b9c6cf; }
+.strong { font-weight: 700; }
+.nowrap { white-space: nowrap; }
+.trip { margin-top: 26px; }
+.trip h3 { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; margin: 0 0 6px; font-size: 16px; }
+.trip h3 span { font-weight: 400; color: var(--soft); font-size: 14px; }
+.trip h3 b { margin-left: auto; color: var(--blue-ink); }
+.trip table { table-layout: fixed; min-width: 900px; }
+.trip tr.first td { border-top: 1px solid #b9c6cf; }
+.trip td { overflow-wrap: anywhere; vertical-align: top; }
+.trip .dayname { font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.tools h2 { margin: 0 auto 0 0; }
+.tools input, .tools select, .tools button { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid #c4d2dc; border-radius: 6px; background: #fff; color: var(--ink); }
+.tools input { width: 230px; }
+.tools button { cursor: pointer; }
+.tools :focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.scroll { overflow-x: auto; }
+.empty { padding: 24px 8px; color: var(--soft); }
+
+.area { stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; cursor: pointer; transition: opacity .2s; }
+.picked .area:not(.on) { opacity: .45; }
+.frame { fill: none; stroke: #fff; stroke-width: 2; }
+.lead { stroke: #707a81; stroke-width: .9; }
+.dot { fill: #454d52; stroke: #fff; stroke-width: 1; }
+.label { fill: var(--ink); cursor: pointer; }
+.label.area-name { font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: rgba(255,255,255,.6); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.label .ok { fill: var(--blue-ink); font-weight: 700; }
+.label.flash { animation: flash 2.4s ease-out; }
+.tiny { fill: var(--soft); font-size: 11px; text-anchor: middle; }
+@keyframes flash { 0%, 45% { fill: #d4380d; } }
+@media (prefers-reduced-motion: reduce) { .label.flash { animation: none; } .bar i, .area { transition: none; } }
+
+@media (max-width: 1240px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side { grid-template-columns: 1fr 1fr; align-items: start; order: 2; }
+}
+@media (max-width: 760px) {
+  main { padding: 16px 12px 40px; }
+  h1 { font-size: 20px; }
+  .side { grid-template-columns: minmax(0, 1fr); }
+  .callout, .label .detail { display: none; }
+  .tools h2 { width: 100%; }
+  .tools input { flex: 1 1 100%; width: auto; }
+  #sites .code { display: none; }
+  nav { gap: 0; }
+  nav button { flex: 1 1 auto; padding: 10px 6px; font-size: 14px; }
+  #plan { min-width: 860px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>WB250 게이트보드 솔더 재접합 보완작업 현황</h1>
+    <div id="status" role="status">자료를 불러오고 있어요</div>
+  </header>
+  <nav role="tablist" aria-label="화면 선택">
+    <button type="button" role="tab" id="tab-home" aria-controls="page-home">현황</button>
+    <button type="button" role="tab" id="tab-list" aria-controls="page-list">현장 목록</button>
+    <button type="button" role="tab" id="tab-plan" aria-controls="page-plan">보완 일정</button>
+    <button type="button" role="tab" id="tab-days" aria-controls="page-days">일별 상세</button>
+    <button type="button" role="tab" id="tab-admin" aria-controls="page-admin">관리자</button>
+  </nav>
+  <p class="note" id="note"></p>
+
+  <div class="layout" id="page-home" role="tabpanel" aria-labelledby="tab-home">
+    <section class="card map" aria-label="지역별 현장과 대수 지도"><svg id="map" role="group"></svg></section>
+    <div class="side">
+      <section class="card">
+        <h2>전체 완료율</h2>
+        <div class="rate" id="rate">-</div>
+        <div class="bar" aria-hidden="true"><i id="rateBar" style="width:0"></i></div>
+        <dl class="figures">
+          <div><dt>총 대수</dt><dd id="units">-</dd></div>
+          <div><dt>완료 대수</dt><dd id="unitsDone" class="done">-</dd></div>
+          <div><dt>총 현장</dt><dd id="places">-</dd></div>
+          <div><dt>완료 현장</dt><dd id="placesDone" class="done">-</dd></div>
+        </dl>
+        <p class="small" id="overseas"></p>
+      </section>
+      <section class="card">
+        <h2>시·도별 현황</h2>
+        <table id="regions">
+          <thead><tr><th scope="col">지역</th><th scope="col" class="num">현장(완료)</th><th scope="col" class="num">대수(완료)</th><th scope="col" class="num">완료율</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <section class="card" id="page-list" role="tabpanel" aria-labelledby="tab-list" hidden>
+    <div class="tools">
+      <h2 id="listTitle">현장 목록</h2>
+      <button type="button" id="reset" hidden>전체 지역 보기</button>
+      <select id="state" aria-label="완료 상태"><option value="">모든 상태</option><option value="done">완료</option><option value="part">일부 완료</option><option value="open">미완료</option></select>
+      <input id="search" type="search" placeholder="공사번호나 공사명 찾기" aria-label="공사번호나 공사명 찾기">
+    </div>
+    <div class="scroll">
+      <table id="sites">
+        <thead><tr><th scope="col" class="code"><button type="button" data-sort="id">공사번호</button></th><th scope="col"><button type="button" data-sort="name">공사명</button></th><th scope="col"><button type="button" data-sort="region">지역</button></th><th scope="col"><button type="button" data-sort="shipFrom">CP실 출하일</button></th><th scope="col" class="num"><button type="button" data-sort="units">대수</button></th><th scope="col" class="num"><button type="button" data-sort="done">완료 대수</button></th><th scope="col"><button type="button" data-sort="state">상태</button></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="page-plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
+    <h2 id="planTitle">보완 일정</h2>
+    <div class="scroll">
+      <table id="plan">
+        <thead><tr><th scope="col">회차</th><th scope="col">기간</th><th scope="col">지역</th><th scope="col" class="num">1일차</th><th scope="col" class="num">2일차</th><th scope="col" class="num">3일차</th><th scope="col" class="num">총 대수</th><th scope="col" class="num">현장 수</th><th scope="col" class="num">누적 대수</th><th scope="col" class="num">누적 완료율</th></tr></thead>
+        <tbody></tbody><tfoot></tfoot>
+      </table>
+    </div>
+    <p class="small">회차를 누르면 날짜별 방문 현장을 볼 수 있어요.</p>
+  </section>
+
+  <section class="card" id="page-days" role="tabpanel" aria-labelledby="tab-days" hidden>
+    <div class="tools">
+      <h2>일별 상세</h2>
+      <select id="tripPick" aria-label="회차 선택"></select>
+    </div>
+    <div id="trips"></div>
+  </section>
+
+  <section class="card" id="page-admin" role="tabpanel" aria-labelledby="tab-admin" hidden>
+    <form id="login">
+      <label for="password">관리자 비밀번호</label>
+      <div><input id="password" type="password" inputmode="numeric" autocomplete="off" required><button type="submit">들어가기</button></div>
+      <p id="loginMessage" class="bad" role="alert"></p>
+    </form>
+    <div id="adminBox" hidden>
+      <div class="tools">
+        <h2 id="adminTitle">관리자</h2>
+        <select id="adminState" aria-label="작업 상태"><option value="">모든 현장</option><option value="open">작업 전</option><option value="done">작업 완료</option><option value="note">비고 있음</option></select>
+        <input id="adminSearch" type="search" placeholder="공사번호, 공사명, 지역 찾기" aria-label="공사번호, 공사명, 지역 찾기">
+        <button type="button" id="lock">잠그기</button>
+      </div>
+      <p class="small" style="margin:0 0 12px">체크하면 엑셀 WB250 시트에서 그 현장의 <b>완료 여부</b>에 O가 들어가요. 체크를 풀면 여기서 넣은 O만 지워요. 비고는 입력을 멈추면 저장되고, 관리자 탭에서만 보여요.</p>
+      <p id="excelProblem" class="bad" role="status" style="margin:0 0 12px" hidden></p>
+      <div class="scroll">
+        <table id="work">
+          <thead><tr><th scope="col" style="width:52px">완료</th><th scope="col" style="width:120px">일정</th><th scope="col" style="width:80px">공사번호</th><th scope="col">공사명</th><th scope="col" style="width:92px">지역</th><th scope="col" class="num" style="width:52px">대수</th><th scope="col" style="width:32%">비고</th><th scope="col" style="width:150px">저장</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="map.js"></script>
+<script>
+const COLOR = { 서울:'#a6e3f7', 경기:'#b3d0f2', 인천:'#9cc0eb', 강원:'#f8ccdd', 충북:'#fcdcaf', 충남:'#fcdcaf', 대전:'#f8cb8c', 세종:'#f8cb8c',
+  전북:'#d7e8b4', 전남:'#d7e8b4', 광주:'#c2da93', 경북:'#dacbed', 경남:'#dacbed', 대구:'#c7b2e3', 울산:'#c7b2e3', 부산:'#c7b2e3', 제주:'#f6c2ab' };
+// 지역 이름 자리: [경도, 위도, 글자 크기]
+const NAMES = { 경기:[127.1,38.0,12], 강원:[128.35,37.7,13], 충북:[127.7,36.82,12], 충남:[126.75,36.27,13], 전북:[127.2,35.7,13], 전남:[126.95,34.87,13],
+  경북:[128.8,36.5,13], 경남:[127.98,35.42,13], 서울:[127.02,37.56,9], 인천:[126.44,37.51,9], 대전:[127.39,36.34,10.5], 광주:[126.83,35.16,10.5],
+  대구:[128.59,35.88,9.5], 울산:[129.21,35.56,10.5], 부산:[129.08,35.21,10.5] };
+// 시·군 표기: [점 경도, 점 위도, 글자 경도, 글자 위도, 방향]
+const CITIES = {
+  '경기 의정부':[127.05,37.735,126.15,38.58,'W'], '경기 파주':[126.8,37.85,126.15,38.46,'W'], '경기 고양':[126.83,37.67,126.15,38.34,'W'],
+  '경기 성남':[127.13,37.4,127.75,38.45,'N'], '경기 용인':[127.22,37.22,127.95,38.57,'N'], '경기 이천':[127.48,37.22,128.15,38.69,'N'],
+  '경기 시흥':[126.79,37.39,125.85,37.32,'W'], '경기 안양':[126.93,37.4,125.85,37.22,'W'], '경기 안산':[126.82,37.335,125.85,37.12,'W'],
+  '경기 군포':[126.925,37.345,125.85,37.02,'W'], '경기 의왕':[126.99,37.345,125.85,36.92,'W'], '경기 화성':[126.9,37.18,125.85,36.82,'W'],
+  '경기 평택':[127.02,37.01,125.85,36.72,'W'], '충남 아산':[126.98,36.79,125.85,36.6,'W'], '충남 천안':[127.2,36.8,125.85,36.5,'W'],
+  '충북 청주':[127.47,36.63,125.85,36.4,'W'], '전북 익산':[126.98,35.99,125.85,35.9,'W'], '강원 양양':[128.6,38.02,129.1,38.18,'E'],
+  '충북 충주':[127.9,36.98,129.65,37.05,'E2'], '경북 포항':[129.3,36.08,129.75,36.2,'E2'], '경남 김해':[128.86,35.27,129.05,34.74,'E'],
+  '경남 창원':[128.66,35.22,128.83,34.57,'E'], '경북 고령':[128.27,35.72,128.45,34.4,'S'], '경남 사천':[128.06,35.02,127.93,34.52,'S'],
+  '전남 여수':[127.64,34.78,127.45,34.28,'S'] };
+
+const $ = id => document.getElementById(id);
+const num = n => n.toLocaleString('ko-KR');
+const percent = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '0.0%';
+const svg = (tag, attrs = {}, parent) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (parent) parent.append(el);
+  return el;
+};
+const html = (tag, text, cls) => { const el = document.createElement(tag); if (text != null) el.textContent = text; if (cls) el.className = cls; return el; };
+
+let data = null, raw = '', picked = '', last = {};
+
+function total() { return { places: 0, placesDone: 0, units: 0, unitsDone: 0 }; }
+function add(t, s) { t.places++; t.units += s.units; t.unitsDone += s.done; if (s.units && s.done === s.units) t.placesDone++; }
+function summarize(sites) {
+  const all = total(), overseas = total(), province = {}, city = {}, lost = {};
+  for (const s of sites) {
+    const p = s.region.split(' ')[0];
+    if (p === '해외') { add(overseas, s); continue; }
+    add(all, s);
+    add(province[p] ??= total(), s);
+    if (s.region.includes(' ')) add(city[s.region] ??= total(), s);
+    if (!COLOR[p] || (s.region.includes(' ') && !CITIES[s.region])) add(lost[s.region || '지역 없음'] ??= total(), s);
+  }
+  return { all, overseas, province, city, lost };
+}
+
+// "5현장(완료 1현장)" 같은 글자 조각
+const placeParts = t => [[`${num(t.places)}현장`], ...(t.placesDone ? [[`(완료 ${num(t.placesDone)}현장)`, 'ok']] : [])];
+const unitParts = t => [[`${num(t.units)}대`], ...(t.unitsDone ? [[`(완료 ${num(t.unitsDone)}대)`, 'ok']] : [])];
+
+function writeLines(text, lines, x, y, gap) {
+  lines.forEach((parts, i) => {
+    const line = svg('tspan', { x, y: y + i * gap, ...(i ? { class: 'detail' } : {}) }, text);
+    for (const [t, cls] of parts) svg('tspan', cls ? { class: cls } : {}, line).textContent = t;
+  });
+}
+
+function drawMap(sum) {
+  const map = $('map');
+  map.replaceChildren();
+  const small = matchMedia('(max-width: 760px)').matches;
+  map.setAttribute('viewBox', small ? '150 0 800 1050' : '-40 0 1100 1050');
+  map.classList.toggle('picked', !!picked);
+  const areaOf = picked.split(' ')[0];
+  if (!small) {
+    svg('rect', { class: 'frame', x: -26, y: 902, width: 162, height: 124 }, map);
+    svg('rect', { class: 'frame', x: 920, y: 212, width: 130, height: 70 }, map);
+  }
+  for (const g of GEO) {
+    const t = sum.province[g.name];
+    const path = svg('path', { d: g.d, fill: COLOR[g.name], class: 'area' + (g.name === areaOf ? ' on' : '') }, map);
+    svg('title', {}, path).textContent = t ? `${g.name}: ${t.places}현장(완료 ${t.placesDone}현장), ${num(t.units)}대(완료 ${num(t.unitsDone)}대), 완료율 ${percent(t.unitsDone, t.units)}` : `${g.name}: 해당 현장 없음`;
+    path.addEventListener('click', () => pick(t ? g.name : ''));
+  }
+  const now = {};
+  const flash = (key, t, el) => { now[key] = JSON.stringify(t); if (last[key] && last[key] !== now[key]) el.classList.add('flash'); };
+
+  for (const [name, [dx, dy, lx, ly, side]] of Object.entries(CITIES)) {
+    const t = sum.city[name];
+    if (!t) continue;
+    const g = svg('g', { class: 'callout' }, map), x1 = mapX(dx), y1 = mapY(dy), x2 = mapX(lx), y2 = mapY(ly);
+    svg('line', { class: 'lead', x1, y1, x2, y2 }, g);
+    svg('circle', { class: 'dot', cx: x1, cy: y1, r: 3.4 }, g);
+    const short = name.split(' ')[1];
+    const at = { W: [x2 - 5, y2 + 4, 'end'], N: [x2, y2 - 5, 'end'], E: [x2 + 5, y2 + 4, 'start'], E2: [x2 + 5, y2 + 4, 'start'], S: [x2, y2 + 13, 'middle'] }[side];
+    const text = svg('text', { class: 'label', 'font-size': 12, 'text-anchor': at[2] }, g);
+    const first = [[`${short} `], ...placeParts(t)];
+    if (side === 'E2' && t.placesDone + t.unitsDone) writeLines(text, [first, unitParts(t)], at[0], at[1], 16);
+    else writeLines(text, [[...first, [' · '], ...unitParts(t)]], at[0], at[1], 16);
+    text.addEventListener('click', () => pick(name));
+    flash(name, t, text);
+  }
+  for (const [name, [lon, lat, size]] of Object.entries(NAMES)) {
+    const t = sum.province[name], x = mapX(lon), gap = size * 1.42;
+    const fs = small ? Math.max(size * 1.8, 20) : size;
+    const text = svg('text', { class: 'label area-name', 'font-size': fs }, map);
+    let lines = [[[name]]];
+    if (t && !small) lines = t.unitsDone || size < 10 ? [[[name]], placeParts(t), unitParts(t)] : [[[name]], [...placeParts(t), [' · '], ...unitParts(t)]];
+    writeLines(text, lines, x, mapY(lat) - (lines.length - 1) * gap / 2 + size * .35, gap);
+    if (t) flash(name, t, text);
+  }
+  if (!small) {
+    svg('circle', { cx: 1018, cy: 246, r: 3, fill: COLOR.대구 }, map);
+    svg('text', { class: 'tiny', x: 55, y: 970 }, map).textContent = '제주';
+    svg('text', { class: 'tiny', x: 958, y: 270 }, map).textContent = '울릉도';
+    svg('text', { class: 'tiny', x: 1018, y: 270 }, map).textContent = '독도';
+  }
+  last = now;
+}
+
+function drawFigures(sum) {
+  const a = sum.all;
+  $('rate').textContent = percent(a.unitsDone, a.units);
+  $('rateBar').style.width = a.units ? a.unitsDone / a.units * 100 + '%' : 0;
+  $('units').textContent = num(a.units) + '대';
+  $('unitsDone').textContent = num(a.unitsDone) + '대';
+  $('places').textContent = num(a.places) + '현장';
+  $('placesDone').textContent = num(a.placesDone) + '현장';
+  $('overseas').textContent = sum.overseas.units ? `해외 ${sum.overseas.places}현장, ${num(sum.overseas.units)}대는 제외` : '';
+  const notes = [];
+  if (data.warning) notes.push(data.warning);
+  const lost = Object.entries(sum.lost);
+  if (lost.length) notes.push('지도에 자리가 없는 지역이 있어요: ' + lost.map(([k, t]) => `${k} ${num(t.units)}대`).join(', ') + '. 전체 합계에는 들어가 있어요.');
+  $('note').textContent = notes.join(' ');
+  $('note').classList.toggle('on', notes.length > 0);
+}
+
+function drawRegions(sum) {
+  const body = $('regions').tBodies[0];
+  body.replaceChildren(...Object.entries(sum.province).sort((a, b) => b[1].units - a[1].units).map(([name, t]) => {
+    const tr = html('tr', null, name === picked ? 'on' : '');
+    const button = html('button', name); button.type = 'button'; button.setAttribute('aria-pressed', name === picked);
+    const first = html('td'); first.append(button);
+    const cell = (value, done) => { const td = html('td', num(value), 'num'); if (done) td.append(html('span', ` (${num(done)})`, 'done')); return td; };
+    tr.append(first, cell(t.places, t.placesDone), cell(t.units, t.unitsDone), html('td', percent(t.unitsDone, t.units), 'num'));
+    tr.addEventListener('click', () => pick(name === picked ? '' : name));
+    return tr;
+  }));
+}
+
+const stateOf = s => s.done === 0 ? 'open' : s.done === s.units ? 'done' : 'part';
+const STATE = { done: '완료', part: '일부 완료', open: '미완료' };
+// 현장 목록 정렬: 제목을 누르면 오름차순, 한 번 더 누르면 내림차순이에요.
+let sortBy = "units", sortDown = true;
+const STATE_ORDER = { open: 0, part: 1, done: 2 };
+function compareSites(a, b) {
+  const x = sortBy === "state" ? STATE_ORDER[stateOf(a)] : a[sortBy], y = sortBy === "state" ? STATE_ORDER[stateOf(b)] : b[sortBy];
+  const gap = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "ko", { numeric: true });
+  return (sortDown ? -gap : gap) || a.name.localeCompare(b.name, "ko");
+}
+for (const button of document.querySelectorAll("#sites th button")) button.addEventListener("click", () => {
+  sortDown = sortBy === button.dataset.sort && !sortDown;
+  sortBy = button.dataset.sort;
+  drawList();
+});
+
+const shipText = s => !s.shipFrom ? '' : s.shipFrom === s.shipTo ? s.shipFrom : s.shipFrom + ' ~ ' + s.shipTo;
+function drawList() {
+  for (const button of document.querySelectorAll("#sites th button")) {
+    if (button.dataset.sort === sortBy) button.parentNode.setAttribute("aria-sort", sortDown ? "descending" : "ascending");
+    else button.parentNode.removeAttribute("aria-sort");
+  }
+  const word = $('search').value.trim().toLowerCase(), state = $('state').value;
+  const rows = data.sites.filter(s =>
+    (!picked || s.region === picked || s.region.split(' ')[0] === picked) &&
+    (!state || stateOf(s) === state) &&
+    (!word || (s.id + ' ' + s.name).toLowerCase().includes(word)))
+    .sort(compareSites);
+  $('listTitle').textContent = `${picked ? picked + ' ' : ''}현장 목록 (${num(rows.length)}현장, ${num(rows.reduce((n, s) => n + s.units, 0))}대${rows.some(s => s.region.startsWith('해외')) ? ', 해외 포함' : ''})`;
+  $('reset').hidden = !picked;
+  const body = $('sites').tBodies[0];
+  body.replaceChildren(...rows.map(s => {
+    const tr = html('tr'), st = stateOf(s);
+    tr.append(html('td', s.id, 'code'), html('td', s.name), html('td', s.region), html('td', shipText(s), 'nowrap'), html('td', num(s.units), 'num'), html('td', num(s.done), 'num' + (s.done ? ' done' : '')), html('td', STATE[st], st === 'open' ? '' : 'done'));
+    return tr;
+  }));
+  if (!rows.length) { const td = html('td', '조건에 맞는 현장이 없어요. 검색어나 상태를 바꿔 보세요.', 'empty'); td.colSpan = 7; const tr = html('tr'); tr.append(td); body.append(tr); }
+}
+
+function draw() {
+  if (!data) return;
+  const sum = summarize(data.sites);
+  drawFigures(sum); drawMap(sum); drawRegions(sum); drawList(); drawPlan(); drawDays(); showPage();
+  if (adminToken && !drafts.size && !$('work').contains(document.activeElement)) drawAdmin();
+}
+// 지역을 누르면 그 지역의 현장 목록 탭을 열어요.
+function pick(name) { picked = name; if (name && allowed('list')) location.hash = 'list'; draw(); }
+
+const WEEK = '일월화수목금토';
+const dayText = iso => { if (!iso) return ''; const d = new Date(iso + 'T00:00:00'); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]})`; };
+function fill(tr, cells) { for (const [text, cls] of cells) tr.append(html('td', text, cls)); return tr; }
+
+function drawPlan() {
+  const trips = data.trips || [], sum = f => trips.reduce((n, t) => n + f(t), 0);
+  $('planTitle').textContent = trips.length ? `보완 일정 (${trips.length}회, ${num(sum(t => t.units))}대)` : '보완 일정';
+  $('plan').tBodies[0].replaceChildren(...trips.map(t => {
+    const tr = html('tr'), first = html('td'), button = html('button', `${t.no}회차`);
+    button.type = 'button'; first.append(button); tr.append(first);
+    tr.addEventListener('click', () => { $('tripPick').value = t.no; drawDays(); openPage('days'); });
+    return fill(tr, [[`${dayText(t.start)} ~ ${dayText(t.end)}`, 'nowrap'], [t.area], ...t.day.map(n => [num(n), 'num']),
+      [num(t.units) + '대', 'num strong'], [num(t.places), 'num'], [num(t.sum), 'num'], [(t.rate * 100).toFixed(1) + '%', 'num']]);
+  }));
+  $('plan').tFoot.replaceChildren(...(trips.length ? [fill(html('tr'), [['합계'], [''], [''], ...[0, 1, 2].map(i => [num(sum(t => t.day[i])), 'num']),
+    [num(sum(t => t.units)) + '대', 'num'], [num(sum(t => t.places)), 'num'], [''], ['']])] : []));
+}
+
+function drawDays() {
+  const trips = data.trips || [], days = data.days || [], box = $('tripPick'), chosen = box.value;
+  box.replaceChildren(new Option('모든 회차', ''), ...trips.map(t => new Option(`${t.no}회차 · ${t.area}`, t.no)));
+  box.value = trips.some(t => String(t.no) === chosen) ? chosen : '';
+  $('trips').replaceChildren(...trips.filter(t => !box.value || String(t.no) === box.value).map(t => {
+    const part = html('section', null, 'trip'), title = html('h3', `${t.no}회차`);
+    title.append(html('span', `${dayText(t.start)} ~ ${dayText(t.end)}`), html('span', t.area), html('b', `총 ${num(t.units)}대`));
+    const table = html('table'), cols = html('colgroup');
+    for (const w of [13, 8, 9, 24, 27, 7, 12]) { const c = html('col'); c.style.width = w + '%'; cols.append(c); }
+    const head = html('tr');
+    ['날짜', '공사번호', '지역', '현장명', '주소', '대수', '비고'].forEach((x, i) => { const th = html('th', x, i === 5 ? 'num' : ''); th.scope = 'col'; head.append(th); });
+    const thead = html('thead'), body = html('tbody'); thead.append(head);
+    let last = 0;
+    for (const s of days.filter(s => s.trip === t.no)) {
+      const first = s.day !== last; last = s.day;
+      body.append(fill(html('tr', null, first ? 'first' : ''), [[first ? `${s.day}일차 ${dayText(s.date).replace('월 ', '/').replace('일 ', ' ')}` : '', 'dayname'], [s.id], [s.region], [s.name], [s.addr], [num(s.units), 'num strong'], [s.note]]));
+    }
+    table.append(cols, thead, body);
+    const scroll = html('div', null, 'scroll'); scroll.append(table);
+    part.append(title, scroll);
+    return part;
+  }));
+}
+
+// 탭: 주소 뒤의 #list, #plan, #days로 바로 열 수도 있어요.
+const PAGES = ['home', 'list', 'plan', 'days', 'admin'];
+const allowed = p => p === 'home' || !data || (p === 'admin' ? data.admin === true : p === 'list' ? data.names !== false : (data.trips || []).length > 0);
+function showPage() {
+  let page = location.hash.slice(1);
+  if (!PAGES.includes(page) || !allowed(page)) page = 'home';
+  for (const p of PAGES) {
+    const tab = $('tab-' + p);
+    tab.hidden = !allowed(p);
+    tab.setAttribute('aria-selected', p === page);
+    tab.tabIndex = p === page ? 0 : -1;
+    $('page-' + p).hidden = p !== page;
+  }
+  if (page === 'home' && picked) { picked = ''; draw(); }  // 현황으로 돌아오면 지역 선택을 풀어요.
+}
+function openPage(p) { if (location.hash !== '#' + p) location.hash = p; else showPage(); }
+for (const p of PAGES) $('tab-' + p).addEventListener('click', () => openPage(p));
+document.querySelector('nav').addEventListener('keydown', e => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!step) return;
+  const open = PAGES.filter(allowed), now = open.findIndex(p => $('tab-' + p).getAttribute('aria-selected') === 'true');
+  const next = open[(now + step + open.length) % open.length];
+  openPage(next); showPage(); $('tab-' + next).focus();
+});
+addEventListener('hashchange', () => { showPage(); scrollTo(0, 0); });
+
+// 관리자: 비밀번호 확인과 저장은 서버가 해요. 새로고침하면 다시 잠겨요.
+let adminToken = '', records = {};
+const drafts = new Map(), timers = new Map();   // 아직 저장되지 않은 비고
+async function ask(path, body) {
+  const headers = { 'X-Admin-Token': adminToken };
+  if (body) headers['Content-Type'] = 'application/json';
+  let res, out = {};
+  try { res = await fetch('admin/' + path, { method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body), cache: 'no-store' }); out = await res.json(); }
+  catch { throw new Error('서버에 연결하지 못했어요.'); }
+  if (res.status === 401) lockAdmin(out.message);
+  if (!res.ok) throw new Error(out.message || '처리하지 못했어요.');
+  return out;
+}
+function lockAdmin(message = '') {
+  adminToken = ''; records = {};
+  $('work').tBodies[0].replaceChildren();
+  $('adminBox').hidden = true; $('login').hidden = false; $('loginMessage').textContent = message;
+}
+$('login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const password = $('password').value;
+  $('password').value = ''; $('loginMessage').textContent = '';
+  try {
+    adminToken = (await ask('login', { password })).token;
+    const got = await ask('data');
+    records = got.records; tellProblem(got.problem);
+    $('login').hidden = true; $('adminBox').hidden = false;
+    drawAdmin();
+    for (const key of [...drafts.keys()]) saveNote(key);
+  } catch (err) { $('loginMessage').textContent = err.message; $('password').focus(); }
+});
+$('lock').addEventListener('click', async () => {
+  await Promise.all([...drafts.keys()].map(saveNote));
+  if (drafts.size && !confirm('저장하지 못한 비고가 있어요. 그래도 잠글까요?')) return;
+  if (adminToken) ask('logout', {}).catch(() => {});
+  drafts.clear(); lockAdmin();
+});
+
+const keyOf = s => s.id + '|' + s.region;
+const isDone = s => s.done >= s.units;
+const EXCEL = { ok: '엑셀 반영됨', wait: '엑셀 입력 대기 중', unsaved: '엑셀에서 Ctrl+S 필요' };
+const stateText = (rec, done) => rec ? [rec.at.slice(5) + ' 저장', EXCEL[rec.excel]].filter(Boolean).join(', ') : done ? '엑셀에서 완료' : '';
+function tellProblem(text) { $('excelProblem').textContent = text || ''; $('excelProblem').hidden = !text; }
+// 엑셀에 들어갔는지 계속 확인해서 표시만 바꿔요.
+async function checkExcel() {
+  if (!adminToken || !Object.values(records).some(r => r.excel === 'wait' || r.excel === 'unsaved')) return;
+  try {
+    const got = await ask('data');
+    records = got.records; tellProblem(got.problem);
+    for (const s of data.sites) if (!drafts.has(keyOf(s)) && rowOf(keyOf(s))) say(keyOf(s), stateText(records[keyOf(s)], isDone(s)), records[keyOf(s)]?.excel === 'wait');
+  } catch { }
+}
+const rowOf = key => [...$('work').tBodies[0].rows].find(r => r.dataset.key === key);
+function say(key, text, bad) { const cell = rowOf(key)?.querySelector('.saved'); if (cell) { cell.textContent = text; cell.classList.toggle('bad', !!bad); } }
+function adminCount() {
+  $('adminTitle').textContent = `현장 ${num(data.sites.length)}곳 중 완료 ${num(data.sites.filter(isDone).length)}곳, 비고 ${num(Object.values(records).filter(r => r.note).length)}건`;
+}
+async function saveCheck(key, box) {
+  box.disabled = true; say(key, '엑셀에 넣는 중');
+  try {
+    const { record, done, problem } = await ask('save', { key, checked: box.checked });
+    const site = data.sites.find(s => keyOf(s) === key);
+    site.done = done; records[key] = record; tellProblem(problem);
+    box.checked = isDone(site); box.closest('tr').classList.toggle('on', box.checked);
+    say(key, stateText(record, box.checked), record.excel === 'wait');
+    adminCount(); refresh();
+  } catch (err) { box.checked = !box.checked; say(key, err.message, true); }
+  box.disabled = false;
+}
+async function saveNote(key) {
+  clearTimeout(timers.get(key)); timers.delete(key);
+  if (!drafts.has(key) || !adminToken) return;
+  const note = drafts.get(key);
+  say(key, '저장 중');
+  try {
+    const { record } = await ask('save', { key, note });
+    records[key] = record;
+    if (drafts.get(key) === note) { drafts.delete(key); say(key, stateText(record)); }
+    adminCount();
+  } catch (err) { say(key, err.message, true); }
+}
+function drawAdmin() {
+  const word = $('adminSearch').value.trim().toLowerCase(), state = $('adminState').value, when = {};
+  (data.days || []).forEach((d, i) => { when[keyOf(d)] ??= { order: i, text: `${d.trip}회차 ${dayText(d.date).replace('월 ', '/').replace('일 ', ' ')}` }; });
+  const rows = data.sites.filter(s => {
+    const key = keyOf(s), done = isDone(s), note = drafts.get(key) ?? records[key]?.note;
+    return (!word || `${s.id} ${s.name} ${s.region}`.toLowerCase().includes(word)) &&
+      (!state || (state === 'note' ? !!note : (state === 'done') === done));
+  }).sort((a, b) => (when[keyOf(a)]?.order ?? 1e9) - (when[keyOf(b)]?.order ?? 1e9) || a.name.localeCompare(b.name, 'ko'));
+  adminCount();
+  $('work').tBodies[0].replaceChildren(...rows.map(s => {
+    const key = keyOf(s), rec = records[key], byExcel = isDone(s) && !rec?.checked, tr = html('tr', null, isDone(s) ? 'on' : '');
+    tr.dataset.key = key;
+    const box = html('input'); box.type = 'checkbox'; box.checked = isDone(s); box.disabled = byExcel;
+    box.setAttribute('aria-label', `${s.name} 작업 완료`);
+    box.addEventListener('change', () => saveCheck(key, box));
+    const area = html('textarea'); area.rows = 1; area.maxLength = 1000; area.value = drafts.get(key) ?? rec?.note ?? '';
+    area.placeholder = '현장 상황 적기'; area.setAttribute('aria-label', `${s.name} 비고`);
+    area.addEventListener('input', () => { drafts.set(key, area.value); say(key, '입력 중'); clearTimeout(timers.get(key)); timers.set(key, setTimeout(() => saveNote(key), 1000)); });
+    area.addEventListener('blur', () => saveNote(key));
+    const first = html('td'), last = html('td'); first.append(box); last.append(area);
+    tr.append(first);
+    fill(tr, [[when[key]?.text ?? '', 'nowrap'], [s.id], [s.name], [s.region], [num(s.units), 'num']]);
+    tr.append(last, html('td', stateText(rec, isDone(s)), 'saved'));
+    return tr;
+  }));
+  if (!rows.length) { const td = html('td', '조건에 맞는 현장이 없어요.', 'empty'); td.colSpan = 8; const tr = html('tr'); tr.append(td); $('work').tBodies[0].append(tr); }
+}
+$('adminSearch').addEventListener('input', drawAdmin);
+$('adminState').addEventListener('change', drawAdmin);
+addEventListener('beforeunload', e => { if (drafts.size) e.preventDefault(); });
+
+async function refresh() {
+  try {
+    const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    const text = await res.text();
+    if (text !== raw) { data = JSON.parse(text); raw = text; draw(); }
+    checkExcel();
+    $('status').className = '';
+    $('status').textContent = data.savedAt ? `엑셀 저장 시각 ${data.savedAt.slice(0, 16).replace('T', ' ')} 기준, 자동 갱신 중` : '';
+  } catch {
+    $('status').className = 'off';
+    $('status').textContent = data ? '연결이 끊겨 마지막 자료를 보여 주고 있어요' : '자료를 불러오지 못했어요';
+  }
+}
+$('search').addEventListener('input', () => data && drawList());
+$('state').addEventListener('change', () => data && drawList());
+$('reset').addEventListener('click', () => pick(''));
+$('tripPick').addEventListener('change', drawDays);
+matchMedia('(max-width: 760px)').addEventListener('change', draw);
+showPage();
+refresh();
+setInterval(refresh, location.hostname === 'localhost' ? 5000 : 60000);
+</script>
+</body>
+</html>
