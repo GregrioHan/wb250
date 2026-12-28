@@ -120,7 +120,8 @@ nav button:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px;
   main { padding: 16px 12px 40px; }
   h1 { font-size: 20px; }
   .side { grid-template-columns: minmax(0, 1fr); }
-  .callout, .label .detail { display: none; }
+  .callout { display: none; }
+  .map { margin: 0 -12px; border-radius: 0; border-left: 0; border-right: 0; }
   .tools h2 { width: 100%; }
   .tools input { flex: 1 1 100%; width: auto; }
   #sites .code { display: none; }
@@ -237,6 +238,9 @@ const COLOR = { 서울:'#a6e3f7', 경기:'#b3d0f2', 인천:'#9cc0eb', 강원:'#f
 const NAMES = { 경기:[127.1,38.0,12], 강원:[128.35,37.7,13], 충북:[127.7,36.82,12], 충남:[126.75,36.27,13], 전북:[127.2,35.7,13], 전남:[126.95,34.87,13],
   경북:[128.8,36.5,13], 경남:[127.98,35.42,13], 서울:[127.02,37.56,9], 인천:[126.44,37.51,9], 대전:[127.39,36.34,10.5], 광주:[126.83,35.16,10.5],
   대구:[128.59,35.88,9.5], 울산:[129.21,35.56,10.5], 부산:[129.08,35.21,10.5] };
+// 휴대폰에서 지역 이름과 숫자 자리: [가로, 세로, 정렬] (지도 좌표)
+const PHONE = { 경기:[474,344], 서울:[448,257], 인천:[345,262,"end"], 강원:[662,244], 충북:[616,408], 충남:[380,468], 대전:[498,548], 전북:[464,648],
+  전남:[449,872], 광주:[400,778], 경북:[743,473], 대구:[694,610], 경남:[601,732], 울산:[822,702], 부산:[792,788] };
 // 시·군 표기: [점 경도, 점 위도, 글자 경도, 글자 위도, 방향]
 const CITIES = {
   '경기 의정부':[127.05,37.735,126.15,38.58,'W'], '경기 파주':[126.8,37.85,126.15,38.46,'W'], '경기 고양':[126.83,37.67,126.15,38.34,'W'],
@@ -292,7 +296,7 @@ function drawMap(sum) {
   const map = $('map');
   map.replaceChildren();
   const small = matchMedia('(max-width: 760px)').matches;
-  map.setAttribute('viewBox', small ? '150 0 800 1050' : '-40 0 1100 1050');
+  map.setAttribute('viewBox', small ? '140 0 815 1050' : '-40 0 1100 1050');
   map.classList.toggle('picked', !!picked);
   const areaOf = picked.split(' ')[0];
   if (!small) {
@@ -324,12 +328,13 @@ function drawMap(sum) {
     flash(name, t, text);
   }
   for (const [name, [lon, lat, size]] of Object.entries(NAMES)) {
-    const t = sum.province[name], x = mapX(lon), gap = size * 1.42;
-    const fs = small ? Math.max(size * 1.8, 20) : size;
+    const t = sum.province[name], phone = small && PHONE[name], fs = phone ? 21 : size, gap = phone ? 24 : size * 1.42;
+    const [x, y] = phone || [mapX(lon), mapY(lat)];
     const text = svg('text', { class: 'label area-name', 'font-size': fs }, map);
+    if (phone && phone[2]) text.style.textAnchor = phone[2];
     let lines = [[[name]]];
-    if (t && !small) lines = t.unitsDone || size < 10 ? [[[name]], placeParts(t), unitParts(t)] : [[[name]], [...placeParts(t), [' · '], ...unitParts(t)]];
-    writeLines(text, lines, x, mapY(lat) - (lines.length - 1) * gap / 2 + size * .35, gap);
+    if (t) lines = t.unitsDone || (!phone && size < 10) ? [[[name]], placeParts(t), unitParts(t)] : [[[name]], [...placeParts(t), [' · '], ...unitParts(t)]];
+    writeLines(text, lines, x, y - (lines.length - 1) * gap / 2 + fs * .35, gap);
     if (t) flash(name, t, text);
   }
   if (!small) {
